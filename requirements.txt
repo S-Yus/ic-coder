@@ -1,1 +1,2 @@
-pyscard==2.3.2
+pyscard>=2.2
+cryptography>=44

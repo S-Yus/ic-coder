@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ROOT="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+if [[ -n "${ICLOCK_WINPY:-}" ]]; then
+  WINPY="$ICLOCK_WINPY"
+else
+  WINPROFILE="$(cmd.exe /d /c echo %USERPROFILE% | tr -d '\r')"
+  WINPY="$(wslpath -u "$WINPROFILE")/.venvs/iclock/Scripts/python.exe"
+fi
+[ -x "$WINPY" ] || { echo "Windows Python not found. Set ICLOCK_WINPY." >&2; exit 1; }
+args=()
+for a in "$@"; do
+  if [[ "$a" != -* && -e "$a" ]]; then
+    args+=("$(wslpath -w "$(readlink -f "$a")")")
+  elif [[ "$a" != -* && -e "$a.iclock" ]]; then
+    w="$(wslpath -w "$(readlink -f "$a.iclock")")"; args+=("${w%.iclock}")
+  else
+    args+=("$a")
+  fi
+done
+export PYTHONPATH="$(wslpath -w "$ROOT")" PYTHONIOENCODING=utf-8
+export WSLENV="PYTHONPATH:PYTHONIOENCODING:ICLOCK_HOME/p${WSLENV:+:$WSLENV}"
+cd /mnt/c
+exec "$WINPY" -m iclock "${args[@]}"
